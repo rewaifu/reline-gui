@@ -6,7 +6,7 @@ use tauri::Emitter;
 use tokio::fs;
 
 use crate::logging::push_log;
-use crate::util::app_data_dir;
+use crate::util::deps_base_dir;
 
 // ─── UV progress parsing ──────────────────────────────────────────────────────
 
@@ -92,7 +92,7 @@ pub(crate) fn uv_in_path() -> Option<PathBuf> {
 }
 
 pub(crate) fn uv_local_path(subdir: &str, bin_name: &str) -> Result<PathBuf, String> {
-    Ok(app_data_dir()?.join("uv_bin").join(subdir).join(bin_name))
+  Ok(deps_base_dir()?.join("uv_bin").join(subdir).join(bin_name))
 }
 
 pub(crate) async fn find_or_install_uv(app: &tauri::AppHandle) -> Result<PathBuf, String> {

@@ -5,7 +5,10 @@ use tauri_plugin_shell::ShellExt;
 
 use crate::backend::{emit_status, kill_backend, BackendPort, BackendProcess, Stage};
 use crate::logging::{append_debug_log, append_debug_log_header, push_log};
-use crate::util::{app_data_dir, get_workspace_path, lock, path_str, uvicorn_path, ChildGuard};
+use crate::util::{
+  default_deps_base_dir, deps_base_dir, get_workspace_path, is_dir_writable, lock, path_str,
+  uvicorn_path, write_deps_base_dir, ChildGuard,
+};
 use crate::uv::{
     check_nvidia_gpu, emit_uv_progress, find_or_install_uv, parse_and_emit_uv_progress, uv_in_path,
     uv_local_path, uv_platform,
@@ -165,7 +168,7 @@ fn dir_size(path: &Path) -> u64 {
 }
 
 fn uv_bin_dir() -> Option<PathBuf> {
-    app_data_dir().ok().map(|d| d.join("uv_bin"))
+  deps_base_dir().ok().map(|d| d.join("uv_bin"))
 }
 
 fn compute_cleanup_info() -> CleanupInfo {
@@ -189,9 +192,113 @@ fn compute_cleanup_info() -> CleanupInfo {
 /// Returns how much disk space the removable dependencies currently occupy.
 #[tauri::command]
 pub(crate) async fn get_cleanup_size() -> CleanupInfo {
-    tokio::task::spawn_blocking(compute_cleanup_info)
-        .await
-        .unwrap_or_default()
+  tokio::task::spawn_blocking(compute_cleanup_info)
+    .await
+    .unwrap_or_default()
+}
+
+// ─── Dependencies folder ──────────────────────────────────────────────────────
+
+#[derive(Debug, Serialize, Clone)]
+pub(crate) struct DepsDirInfo {
+  pub(crate) path: String,
+  pub(crate) default_path: String,
+  pub(crate) is_default: bool,
+}
+
+fn paths_equal(a: &Path, b: &Path) -> bool {
+  match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+    (Ok(ca), Ok(cb)) => ca == cb,
+    _ => a == b,
+  }
+}
+
+fn deps_dir_info() -> Result<DepsDirInfo, String> {
+  let default = default_deps_base_dir()?;
+  let current = deps_base_dir()?;
+  let is_default = paths_equal(&current, &default);
+  Ok(DepsDirInfo {
+    path: current.to_string_lossy().into_owned(),
+    default_path: default.to_string_lossy().into_owned(),
+    is_default,
+  })
+}
+
+#[tauri::command]
+pub(crate) async fn get_deps_dir() -> Result<DepsDirInfo, String> {
+  deps_dir_info()
+}
+
+/// Changes where dependencies are installed. Returns `"deps_exist"` when the
+/// current folder still holds dependencies and `clear_existing` is false.
+#[tauri::command]
+pub(crate) async fn set_deps_dir(
+  app: tauri::AppHandle,
+  backend_state: tauri::State<'_, BackendProcess>,
+  port_state: tauri::State<'_, BackendPort>,
+  base_dir: Option<String>,
+  clear_existing: bool,
+) -> Result<DepsDirInfo, String> {
+  let custom = base_dir
+    .map(|s| s.trim().to_string())
+    .filter(|s| !s.is_empty());
+  let default = default_deps_base_dir()?;
+  let target = match &custom {
+    Some(raw) => {
+      let path = PathBuf::from(raw);
+      if !path.is_absolute() {
+        return Err(format!("Folder path must be absolute: {raw}"));
+      }
+      path
+    }
+    None => default.clone(),
+  };
+
+  std::fs::create_dir_all(&target)
+    .map_err(|e| format!("Failed to create folder {}: {e}", target.display()))?;
+  if !is_dir_writable(&target) {
+    return Err(format!("Folder is not writable: {}", target.display()));
+  }
+
+  let current = deps_base_dir()?;
+  if !paths_equal(&current, &target) {
+    let old_workspace = current.join("reline_ws");
+    let old_uv = current.join("uv_bin");
+    if old_workspace.exists() || old_uv.exists() {
+      if !clear_existing {
+        return Err("deps_exist".to_string());
+      }
+      kill_backend(&app, &backend_state);
+      *lock(&port_state.0) = None;
+
+      let old_workspace_task = old_workspace.clone();
+      let old_uv_task = old_uv.clone();
+      tokio::task::spawn_blocking(move || -> Result<(), String> {
+        if old_workspace_task.exists() {
+          std::fs::remove_dir_all(&old_workspace_task)
+            .map_err(|e| format!("Failed to remove old workspace: {e}"))?;
+        }
+        if old_uv_task.exists() {
+          std::fs::remove_dir_all(&old_uv_task)
+            .map_err(|e| format!("Failed to remove old uv: {e}"))?;
+        }
+        Ok(())
+      })
+      .await
+      .map_err(|e| format!("Remove task failed: {e}"))??;
+
+      push_log(&app, "info", "Old dependencies removed");
+      emit_status(&app, Stage::Idle, "Dependencies removed", None);
+    }
+  }
+
+  if paths_equal(&target, &default) {
+    write_deps_base_dir(None)?;
+  } else {
+    write_deps_base_dir(Some(&target))?;
+  }
+
+  deps_dir_info()
 }
 
 /// Stops the backend and removes the heavy dependency folders (`reline_ws` and,
@@ -332,6 +439,10 @@ pub(crate) async fn install_deps(app: tauri::AppHandle, full: bool) -> Result<()
     }
 
     let workspace = get_workspace_path()?;
+    if let Some(base) = workspace.parent() {
+      std::fs::create_dir_all(base)
+        .map_err(|e| format!("Failed to create dependencies folder {}: {e}", base.display()))?;
+    }
 
     emit_status(&app, Stage::Cloning, "Setting up UV...", None);
     let uv_path = find_or_install_uv(&app).await?;

@@ -84,6 +84,8 @@ pub fn run() {
             deps::install_deps,
             deps::get_cleanup_size,
             deps::cleanup_deps,
+            deps::get_deps_dir,
+            deps::set_deps_dir,
             logging::get_logs,
             logging::clear_logs,
             models::list_remote_models,

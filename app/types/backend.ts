@@ -28,6 +28,12 @@ export interface CleanupInfo {
   includes_uv_bin: boolean
 }
 
+export interface DepsDirInfo {
+  path: string
+  default_path: string
+  is_default: boolean
+}
+
 export interface LogEntry {
   timestamp: string
   level: string

@@ -37,6 +37,8 @@ export function TauriSettingsHost() {
         onInstall={backend.handleInstallDeps}
         cleanupSize={backend.cleanupSize}
         onCleanup={backend.handleCleanupDeps}
+        depsDir={backend.depsDir}
+        onSetDepsDir={backend.handleSetDepsDir}
       />
       <ReadySignal onReady={markSettingsReady} />
     </Suspense>

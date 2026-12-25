@@ -38,6 +38,7 @@ export function useBackend(): UseBackendReturn {
       state.depsStatus?.deps_installed === true && state.depsStatus.repo_cloned && state.depsStatus.venv_created && state.depsStatus.uv_installed,
     versions: state.versions,
     cleanupSize: state.cleanupSize,
+    depsDir: state.depsDir,
     logs: state.logs,
     uvProgress: state.uvProgress,
     errorInfo: state.errorInfo,

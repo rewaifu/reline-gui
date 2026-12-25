@@ -9,7 +9,8 @@ import { NodesTab } from "~/components/settings/tabs/nodes-tab"
 import { DepsTab } from "~/components/settings/tabs/deps-tab"
 import { SoundTab } from "~/components/settings/tabs/sound-tab"
 import type { SettingsSection } from "~/context/contexts"
-import type { CleanupInfo, DepsStatus, DepsVersions, LogEntry, UvProgress } from "~/types/backend"
+import type { SetDepsDirResult } from "~/hooks/useBackend/types"
+import type { CleanupInfo, DepsDirInfo, DepsStatus, DepsVersions, LogEntry, UvProgress } from "~/types/backend"
 
 interface SettingsDialogProps {
   open: boolean
@@ -25,6 +26,8 @@ interface SettingsDialogProps {
   onInstall?: (full: boolean) => Promise<void>
   cleanupSize?: CleanupInfo | null
   onCleanup?: () => Promise<boolean>
+  depsDir?: DepsDirInfo | null
+  onSetDepsDir?: (path: string | null, clearExisting?: boolean) => Promise<SetDepsDirResult>
 }
 
 const APP_VERSION = __APP_VERSION__
@@ -51,6 +54,8 @@ export function SettingsDialog({
   onInstall,
   cleanupSize,
   onCleanup,
+  depsDir,
+  onSetDepsDir,
 }: SettingsDialogProps) {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState(() => resolveTab(section, isTauri))
@@ -89,6 +94,8 @@ export function SettingsDialog({
                 onInstall={onInstall}
                 cleanupSize={cleanupSize ?? null}
                 onCleanup={onCleanup}
+                depsDir={depsDir ?? null}
+                onSetDepsDir={onSetDepsDir}
               />
             </TabsContent>
           )}

@@ -1,9 +1,9 @@
 import { invoke } from "@tauri-apps/api/core"
 import { useCallback } from "react"
 import { toast } from "sonner"
-import type { CleanupInfo, DepsStatus, LogEntry } from "~/types/backend"
+import type { CleanupInfo, DepsDirInfo, DepsStatus, LogEntry } from "~/types/backend"
 import type { BackendState } from "./state"
-import { PipelineCancelledError } from "./types"
+import { PipelineCancelledError, type SetDepsDirResult } from "./types"
 
 export function useBackendActions(state: BackendState) {
   const {
@@ -19,6 +19,7 @@ export function useBackendActions(state: BackendState) {
     setDepsStatus,
     setVersions,
     setCleanupSize,
+    setDepsDir,
     pendingRunRef,
     activeRunRef,
     stoppingRef,
@@ -117,6 +118,22 @@ export function useBackendActions(state: BackendState) {
     }
   }, [setDepsStatus, setVersions, setCleanupSize])
 
+  const handleSetDepsDir = useCallback(
+    async (path: string | null, clearExisting = false): Promise<SetDepsDirResult> => {
+      try {
+        const info = await invoke<DepsDirInfo>("set_deps_dir", { baseDir: path, clearExisting })
+        setDepsDir(info)
+        await handleCheckDepsSilent()
+        return "ok"
+      } catch (err) {
+        if (String(err) === "deps_exist") return "confirm"
+        toast.error(String(err))
+        return "error"
+      }
+    },
+    [setDepsDir, handleCheckDepsSilent],
+  )
+
   const handleGetLogs = useCallback(async () => {
     try {
       const entries = await invoke<LogEntry[]>("get_logs")
@@ -143,6 +160,7 @@ export function useBackendActions(state: BackendState) {
     handleOpenFolder,
     handleInstallDeps,
     handleCleanupDeps,
+    handleSetDepsDir,
     handleGetLogs,
     handleClearLogs,
   }

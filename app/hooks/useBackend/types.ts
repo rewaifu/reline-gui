@@ -1,4 +1,6 @@
-import type { BackendStage, CleanupInfo, DepsStatus, DepsVersions, LogEntry, UvProgress } from "~/types/backend"
+import type { BackendStage, CleanupInfo, DepsDirInfo, DepsStatus, DepsVersions, LogEntry, UvProgress } from "~/types/backend"
+
+export type SetDepsDirResult = "ok" | "confirm" | "error"
 
 export interface PipelineMetrics {
   processed: number
@@ -58,6 +60,7 @@ export interface UseBackendReturn {
   depsReady: boolean
   versions: DepsVersions | null
   cleanupSize: CleanupInfo | null
+  depsDir: DepsDirInfo | null
   logs: LogEntry[]
   uvProgress: UvProgress | null
   errorInfo: BackendErrorInfo | null
@@ -74,6 +77,7 @@ export interface UseBackendReturn {
   handleCheckDeps: () => Promise<void>
   handleInstallDeps: (full: boolean) => Promise<void>
   handleCleanupDeps: () => Promise<boolean>
+  handleSetDepsDir: (path: string | null, clearExisting?: boolean) => Promise<SetDepsDirResult>
   handleGetLogs: () => Promise<void>
   handleClearLogs: () => Promise<void>
 }

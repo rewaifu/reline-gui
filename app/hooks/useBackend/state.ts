@@ -3,7 +3,7 @@ import { type UnlistenFn, listen } from "@tauri-apps/api/event"
 import { useCallback, useContext, useEffect, useRef, useState } from "react"
 import { getSoundPreferencesSnapshot } from "~/components/providers/preferences-provider"
 import { NodesContext } from "~/context/contexts"
-import type { BackendStage, BackendStatusEvent, CleanupInfo, DepsStatus, DepsVersions, LogEntry, UvProgress } from "~/types/backend"
+import type { BackendStage, BackendStatusEvent, CleanupInfo, DepsDirInfo, DepsStatus, DepsVersions, LogEntry, UvProgress } from "~/types/backend"
 import { PORT_STORAGE_KEY } from "./constants"
 import type { BackendErrorInfo, PipelineMetrics, RunPhase, RunRequest } from "./types"
 
@@ -25,6 +25,7 @@ export function useBackendState() {
   const [depsStatus, setDepsStatus] = useState<DepsStatus | null>(null)
   const [versions, setVersions] = useState<DepsVersions | null>(null)
   const [cleanupSize, setCleanupSize] = useState<CleanupInfo | null>(null)
+  const [depsDir, setDepsDir] = useState<DepsDirInfo | null>(null)
   const [logs, setLogs] = useState<LogEntry[]>([])
   const [uvProgress, setUvProgress] = useState<UvProgress | null>(null)
   const [errorInfo, setErrorInfo] = useState<BackendErrorInfo | null>(null)
@@ -86,6 +87,15 @@ export function useBackendState() {
       setCleanupSize(size)
     } catch {
       setCleanupSize(null)
+    }
+  }, [])
+
+  const refreshDepsDir = useCallback(async () => {
+    try {
+      const info = await invoke<DepsDirInfo>("get_deps_dir")
+      setDepsDir(info)
+    } catch {
+      setDepsDir(null)
     }
   }, [])
 
@@ -214,13 +224,14 @@ export function useBackendState() {
       // can be dismissed. Versions/cleanup are slower and resolve in the
       // background without holding up the main window.
       setStartupReady(true)
+      void refreshDepsDir()
       void refreshVersions()
       void refreshCleanupSize()
     })()
     return () => {
       cancelled = true
     }
-  }, [checkDepsOnly, refreshVersions, refreshCleanupSize])
+  }, [checkDepsOnly, refreshDepsDir, refreshVersions, refreshCleanupSize])
 
   const handleCheckDeps = async () => {
     await handleCheckDepsSilent()
@@ -246,6 +257,8 @@ export function useBackendState() {
     versions,
     cleanupSize,
     setCleanupSize,
+    depsDir,
+    setDepsDir,
     setDepsStatus,
     setVersions,
     logs,
