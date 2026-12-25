@@ -42,3 +42,6 @@ zip = { version = "8.1.0", default-features = false, features = ["deflate"] }
 which = "8.0.0"
 dirs = "6.0.0"
 regex = "1"
+
+[profile.dev.package."*"]
+debug = false
