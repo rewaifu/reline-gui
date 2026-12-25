@@ -1,4 +1,5 @@
-import { IMAGE_EXT, baseName, joinPath, toBlobUrl } from "~/lib/image-files"
+import { IMAGE_EXT, baseName, isPsdName, joinPath, toBlobUrl } from "~/lib/image-files"
+import { readPsdDimensions } from "~/lib/psd-preview"
 
 export const AUTO_SCREENTONE_SAMPLE_COUNT = 12
 export const AUTO_SCREENTONE_MIN_SHARE = 0.7
@@ -28,7 +29,31 @@ function loadImageHeight(url: string): Promise<number> {
   })
 }
 
+async function readFileHead(path: string, length: number): Promise<Uint8Array> {
+  const { open } = await import("@tauri-apps/plugin-fs")
+  const file = await open(path, { read: true })
+  try {
+    const result = new Uint8Array(length)
+    let total = 0
+    while (total < length) {
+      const chunk = new Uint8Array(length - total)
+      const read = await file.read(chunk)
+      if (!read) break
+      result.set(chunk.subarray(0, read), total)
+      total += read
+    }
+    return result.subarray(0, total)
+  } finally {
+    await file.close()
+  }
+}
+
 export async function measureImageHeight(path: string): Promise<number> {
+  if (isPsdName(path)) {
+    const dimensions = readPsdDimensions(await readFileHead(path, 26))
+    if (!dimensions) throw new Error("Failed to read PSD header")
+    return dimensions.height
+  }
   const { readFile } = await import("@tauri-apps/plugin-fs")
   const bytes = await readFile(path)
   const url = toBlobUrl(bytes, baseName(path))
@@ -39,7 +64,12 @@ export async function measureImageHeight(path: string): Promise<number> {
   }
 }
 
-export function measureImageFileHeight(file: File): Promise<number> {
+export async function measureImageFileHeight(file: File): Promise<number> {
+  if (isPsdName(file.name)) {
+    const dimensions = readPsdDimensions(new Uint8Array(await file.slice(0, 26).arrayBuffer()))
+    if (!dimensions) throw new Error("Failed to read PSD header")
+    return dimensions.height
+  }
   const url = URL.createObjectURL(file)
   return loadImageHeight(url).finally(() => URL.revokeObjectURL(url))
 }

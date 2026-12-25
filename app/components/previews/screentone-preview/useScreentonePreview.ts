@@ -6,7 +6,8 @@ import { useLocalModels } from "~/components/providers/local-models-provider"
 import { usePreferences } from "~/components/providers/preferences-provider"
 import type { CompareMode } from "~/components/previews/preview-canvas"
 import { useIsTauri } from "~/hooks/useIsTauri"
-import { baseName, toBlobUrl } from "~/lib/image-files"
+import { baseName, isPsdName, toBlobUrl } from "~/lib/image-files"
+import { decodePsdToPreview } from "~/lib/psd-preview"
 import {
   PREVIEW_DEFAULTS,
   type PreviewPipelineNode,
@@ -77,6 +78,7 @@ export function useScreentonePreview() {
   const afterOwnedRef = useRef<string | null>(null)
   const tempDirRef = useRef<string | null>(null)
   const runIdRef = useRef(0)
+  const selectSeqRef = useRef(0)
 
   const interfaceBusy = busy || preprocessing || applying
   const controlsDisabled = interfaceBusy || !depsReady
@@ -125,17 +127,36 @@ export function useScreentonePreview() {
   }
 
   const selectPath = async (path: string) => {
+    const seq = ++selectSeqRef.current
     try {
       const { readFile } = await import("@tauri-apps/plugin-fs")
       const bytes = await readFile(path)
-      const url = toBlobUrl(bytes, baseName(path))
-      const height = await loadImageHeight(url)
+      const name = baseName(path)
+      let url: string
+      let height: number
+      if (isPsdName(name)) {
+        const preview = await decodePsdToPreview(bytes)
+        url = preview.url
+        height = preview.documentHeight
+      } else {
+        url = toBlobUrl(bytes, name)
+        try {
+          height = await loadImageHeight(url)
+        } catch (error) {
+          URL.revokeObjectURL(url)
+          throw error
+        }
+      }
+      if (seq !== selectSeqRef.current) {
+        URL.revokeObjectURL(url)
+        return
+      }
       if (selectedUrlRef.current) URL.revokeObjectURL(selectedUrlRef.current)
       selectedUrlRef.current = url
       applyPreview(null)
       applyAfter(null)
       setCompareMode("single")
-      setSelected({ path, name: baseName(path), url, height })
+      setSelected({ path, name, url, height })
 
       const suggested = suggestDotSize(height)
       setDotSize(suggested)
@@ -146,6 +167,7 @@ export function useScreentonePreview() {
       setAngle(PREVIEW_DEFAULTS.angle)
       setDisableAutoDot(false)
     } catch (error) {
+      if (seq !== selectSeqRef.current) return
       console.error("Failed to read image:", error)
       toast.error(t("screentone-preview.load-error"))
     }

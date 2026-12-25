@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next"
 import { IconFolderSearch, IconLoader2, IconPhoto } from "@tabler/icons-react"
 import { cn } from "~/lib/utils"
 import { ScrollArea, ScrollBar } from "~/components/ui/scroll-area"
-import { IMAGE_EXT, IMAGE_EXTENSIONS, baseName, joinPath, toBlobUrl } from "~/lib/image-files"
+import { IMAGE_EXT, IMAGE_EXTENSIONS, baseName, isPsdName, joinPath, toBlobUrl } from "~/lib/image-files"
+import { extractPsdThumbnailFromResources } from "~/lib/psd-preview"
 
 const MAX_THUMBS = 200
 const THUMB_SIZE = 256
@@ -162,7 +163,7 @@ export function ImagePicker({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,.psd,.psb"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0]
@@ -206,6 +207,39 @@ export function ImagePicker({
   )
 }
 
+async function readPsdThumbnail(path: string): Promise<Blob | null> {
+  const { open, SeekMode } = await import("@tauri-apps/plugin-fs")
+  const MAX_RESOURCE_BYTES = 16 * 1024 * 1024
+  const file = await open(path, { read: true })
+  try {
+    const readAt = async (offset: number, length: number) => {
+      await file.seek(offset, SeekMode.Start)
+      const result = new Uint8Array(length)
+      let total = 0
+      while (total < length) {
+        const chunk = new Uint8Array(length - total)
+        const read = await file.read(chunk)
+        if (!read) break
+        result.set(chunk.subarray(0, read), total)
+        total += read
+      }
+      return result.subarray(0, total)
+    }
+    const header = await readAt(0, 30)
+    if (header.length < 30) return null
+    const colorModeLength = new DataView(header.buffer, header.byteOffset, header.byteLength).getUint32(26, false)
+    const lengthBytes = await readAt(30 + colorModeLength, 4)
+    if (lengthBytes.length < 4) return null
+    const resourcesLength = new DataView(lengthBytes.buffer, lengthBytes.byteOffset, lengthBytes.byteLength).getUint32(0, false)
+    if (resourcesLength <= 0 || resourcesLength > MAX_RESOURCE_BYTES) return null
+    const resources = await readAt(34 + colorModeLength, resourcesLength)
+    if (resources.length < resourcesLength) return null
+    return await extractPsdThumbnailFromResources(resources)
+  } finally {
+    await file.close()
+  }
+}
+
 function FolderThumb({ path, onSelect }: { path: string; onSelect: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
 
@@ -215,9 +249,15 @@ function FolderThumb({ path, onSelect }: { path: string; onSelect: () => void })
     let thumbUrl: string | null = null
     const load = async () => {
       try {
-        const { readFile } = await import("@tauri-apps/plugin-fs")
-        const bytes = await readFile(path)
-        sourceUrl = toBlobUrl(bytes, baseName(path))
+        if (isPsdName(path)) {
+          const blob = await readPsdThumbnail(path)
+          if (!blob) return
+          sourceUrl = URL.createObjectURL(blob)
+        } else {
+          const { readFile } = await import("@tauri-apps/plugin-fs")
+          const bytes = await readFile(path)
+          sourceUrl = toBlobUrl(bytes, baseName(path))
+        }
         const image = await loadImageElement(sourceUrl)
         thumbUrl = await makeThumbnail(image)
         if (cancelled) {

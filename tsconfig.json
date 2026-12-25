@@ -2,7 +2,7 @@
   "include": ["**/*.ts", "**/*.tsx", "**/*.d.ts", "**/*.mdx"],
   "exclude": ["node_modules"],
   "compilerOptions": {
-    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "lib": ["DOM", "DOM.Iterable", "ES2022", "ES2024.Promise"],
     "types": ["vite/client", "unplugin-fonts/client"],
     "isolatedModules": true,
     "esModuleInterop": true,

@@ -16,7 +16,8 @@ import { NodesActionType } from "~/types/actions"
 import { NodeType } from "~/types/enums"
 import type { FolderReaderNodeOptions, LevelNodeOptions } from "~/types/options"
 import { AMPLIFY_DEFAULT, AMPLIFY_MAX, AMPLIFY_MIN, MAX_PROCESS_SIDE, type AmplifyMode, processImageData } from "~/lib/levels"
-import { baseName, toBlobUrl } from "~/lib/image-files"
+import { baseName, isPsdName, toBlobUrl } from "~/lib/image-files"
+import { decodePsdToPreview } from "~/lib/psd-preview"
 import { useCanvasViewport } from "./use-canvas-viewport"
 
 const CANVAS_BUTTON_STYLE = { backgroundColor: "var(--secondary)", color: "var(--secondary-foreground)" }
@@ -46,6 +47,7 @@ export function LevelsPreview() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const selectedUrlRef = useRef<string | null>(null)
   const rafRef = useRef<number | null>(null)
+  const loadTokenRef = useRef(0)
 
   const contentSize = useMemo(() => (rawData ? { width: rawData.width, height: rawData.height } : null), [rawData])
   const { containerRef, view, beginPan, movePan, endPan } = useCanvasViewport({ contentSize, refitOnResize: true })
@@ -58,6 +60,7 @@ export function LevelsPreview() {
   }, [])
 
   const returnToSelection = useCallback(() => {
+    loadTokenRef.current++
     if (selectedUrlRef.current) URL.revokeObjectURL(selectedUrlRef.current)
     selectedUrlRef.current = null
     setImageSrc(null)
@@ -65,24 +68,47 @@ export function LevelsPreview() {
   }, [])
 
   const loadFromFile = useCallback(
-    (file?: File) => {
+    async (file?: File) => {
       if (!file) return
-      if (!file.type.startsWith("image/")) {
+      const psd = isPsdName(file.name)
+      if (!psd && !file.type.startsWith("image/")) {
         toast.error(t("levels-preview.not-image"))
         return
       }
-      selectImage(URL.createObjectURL(file), file.name)
+      const token = ++loadTokenRef.current
+      try {
+        const url = psd
+          ? (await decodePsdToPreview(new Uint8Array(await file.arrayBuffer()), { maxSide: MAX_PROCESS_SIDE })).url
+          : URL.createObjectURL(file)
+        if (token !== loadTokenRef.current) {
+          URL.revokeObjectURL(url)
+          return
+        }
+        selectImage(url, file.name)
+      } catch (error) {
+        if (token !== loadTokenRef.current) return
+        console.error("Failed to read image:", error)
+        toast.error(t("levels-preview.read-error"))
+      }
     },
     [selectImage, t],
   )
 
   const loadFromPath = useCallback(
     async (path: string) => {
+      const token = ++loadTokenRef.current
       try {
         const { readFile } = await import("@tauri-apps/plugin-fs")
         const bytes = await readFile(path)
-        selectImage(toBlobUrl(bytes, baseName(path)), baseName(path))
+        const name = baseName(path)
+        const url = isPsdName(name) ? (await decodePsdToPreview(bytes, { maxSide: MAX_PROCESS_SIDE })).url : toBlobUrl(bytes, name)
+        if (token !== loadTokenRef.current) {
+          URL.revokeObjectURL(url)
+          return
+        }
+        selectImage(url, name)
       } catch (error) {
+        if (token !== loadTokenRef.current) return
         console.error("Failed to read image:", error)
         toast.error(t("levels-preview.read-error"))
       }
@@ -92,6 +118,7 @@ export function LevelsPreview() {
 
   useEffect(() => {
     return () => {
+      loadTokenRef.current++
       if (selectedUrlRef.current) URL.revokeObjectURL(selectedUrlRef.current)
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }

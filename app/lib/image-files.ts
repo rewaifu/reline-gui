@@ -1,6 +1,12 @@
-export const IMAGE_EXT = /\.(jpe?g|png|webp|bmp|gif|tiff?|avif)$/i
+export const PSD_EXT = /\.(psd|psb)$/i
 
-export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff", "avif"]
+export const IMAGE_EXT = /\.(jpe?g|png|webp|bmp|gif|tiff?|avif|psd|psb)$/i
+
+export const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "bmp", "gif", "tif", "tiff", "avif", "psd", "psb"]
+
+export function isPsdName(name: string): boolean {
+  return PSD_EXT.test(name)
+}
 
 export function mimeFor(name: string): string {
   const ext = name.split(".").pop()?.toLowerCase()
@@ -21,6 +27,9 @@ export function mimeFor(name: string): string {
       return "image/tiff"
     case "avif":
       return "image/avif"
+    case "psd":
+    case "psb":
+      return "image/vnd.adobe.photoshop"
     default:
       return "application/octet-stream"
   }

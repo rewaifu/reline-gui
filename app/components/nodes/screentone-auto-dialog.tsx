@@ -76,7 +76,7 @@ export function ScreentoneAutoDialog({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,.psd,.psb"
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0]
