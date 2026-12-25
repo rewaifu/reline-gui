@@ -54,6 +54,14 @@ function HomePage() {
   const customTitlebar = useCustomTitlebar()
   const prepareNodes = usePrepareNodes()
 
+  // Tauri's webview shows its own native context menu on right-click.
+  useEffect(() => {
+    if (!isTauri) return
+    const handler = (e: MouseEvent) => e.preventDefault()
+    document.addEventListener("contextmenu", handler)
+    return () => document.removeEventListener("contextmenu", handler)
+  }, [isTauri])
+
   const [nodes, dispatch] = useReducer(nodesReducer, undefined, () => loadInitialNodes(prepareNodes))
   useSyncLocalModelMatches(nodes, dispatch)
   const [activeNodeId, setActiveNodeId] = useState<number | null>(null)
