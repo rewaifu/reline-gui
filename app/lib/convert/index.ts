@@ -83,10 +83,31 @@ export const convertToPure = (nodes: StackNode[]) => {
   return convertToPureWithSources(nodes).map(({ node }) => node)
 }
 
-export const convertToStack = (nodes: PureNode[]) => {
-  const result = []
+type RawPureNode = PureNode & {
+  meta?: {
+    name?: string
+    disabled?: boolean
+  }
+}
+
+type ConfigInput = RawPureNode[] | { nodes?: RawPureNode[]; preprocess?: unknown; postprocess?: unknown }
+
+export const convertToStack = (input: ConfigInput) => {
+  const nodes = Array.isArray(input) ? input : Array.isArray(input?.nodes) ? input.nodes : []
+  const result: StackNode[] = []
   for (let i = 0; i < nodes.length; ) {
-    const [converted, nextIndex] = convertToStackMapper[nodes[i].type](nodes, i)
+    const rawNode = nodes[i]
+    const convert = convertToStackMapper[rawNode.type]
+    if (!convert) {
+      i += 1
+      continue
+    }
+    const [converted, nextIndex] = convert(nodes, i)
+    if (rawNode.meta?.disabled === true) {
+      for (const node of converted) {
+        node.enabled = false
+      }
+    }
     result.push(...converted)
     i = nextIndex
   }

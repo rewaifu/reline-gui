@@ -21,8 +21,7 @@ export const nodesToString: (nodes: StackNode[]) => string = (nodes) => {
 }
 
 export const stringToNodes: (text: string) => StackNode[] = (text) => {
-  const nodes = JSON.parse(text)
-  return convertToStack(nodes)
+  return convertToStack(JSON.parse(text))
 }
 
 export function scrollIntoViewWithOffset(element: HTMLElement, offset = 48) {
