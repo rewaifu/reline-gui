@@ -13,6 +13,8 @@ export const ru = {
       },
       recursive: "Рекурсивно",
       unarchive: "Разархивировать",
+      "path-not-found": "Папка не существует",
+      "path-empty": "Выберите папку",
     },
     "folder-writer": {
       path: "Путь к папке",
@@ -127,6 +129,9 @@ export const ru = {
       "target-scale-warning": "Выбранный коэффициент увеличения превышает возможности модели ({{modelScale}}x)",
       "target-scale-unknown": "Коэффициент не найден, при превышении возможностей модели будет вызвана ошибка",
       "model-not-found": "Модель не найдена в выбранной папке",
+      "model-path-not-found": "Файл модели по указанному пути не найден",
+      "models-folder-error": "Не удалось прочитать папку с моделями",
+      "models-folder-not-selected": "Выберите папку с моделями, чтобы найти модель",
       "download-from-registry": "Найдена в реестре моделей. Скачать «{{name}}»",
     },
     "node-type-options": {

@@ -27,12 +27,13 @@ import { Separator } from "~/components/ui/separator.tsx"
 import { useTranslation } from "react-i18next"
 import { cn } from "~/lib/utils"
 import { useIsTauri } from "~/hooks/useIsTauri"
-import { matchModel, useLocalModels } from "~/components/providers/local-models-provider"
+import { useLocalModels } from "~/components/providers/local-models-provider"
 import { useModelDownloads } from "~/components/providers/model-downloads-provider"
 import { normalizeModelName } from "~/lib/model-names"
 import { remoteModelsQueryOptions } from "~/lib/queries"
 import { IconDownload, IconFile, IconFolderOpen, IconLoader2 } from "@tabler/icons-react"
 import { Button } from "~/components/ui/button"
+import { useUpscaleModelStatus } from "~/hooks/useUpscaleModelStatus"
 
 export function ModelsCombobox({
   value,
@@ -175,9 +176,9 @@ export function UpscaleNodeBody({ id, dispatch: dispatchProp, idSuffix }: { id: 
   const modelScale = useMemo(() => extractModelScale(options.model), [options.model])
   const showWarning = target && options.target_scale !== undefined && modelScale !== null && options.target_scale > modelScale
   const showUnknownScaleWarning = target && options.target_scale !== undefined && modelScale === null && options.target_scale !== 1
-  const matchedModel = isTauri ? matchModel(options.model, localModels) : undefined
-  const modelMissing = isTauri && !options.is_own_model && !!modelsFolder && !!options.model && !matchedModel
-  const localMatchMissing = isTauri && !options.is_own_model && !!options.model && !matchedModel
+  const { matchedModel, modelError } = useUpscaleModelStatus(options)
+  const activeModelError = node.enabled === false ? null : modelError
+  const localMatchMissing = activeModelError !== null && !options.is_own_model
   const targetModelName = normalizeModelName(options.model)
   const { data: catalog } = useQuery({ ...remoteModelsQueryOptions, enabled: localMatchMissing })
   const registryMatch = useMemo(() => {
@@ -206,20 +207,24 @@ export function UpscaleNodeBody({ id, dispatch: dispatchProp, idSuffix }: { id: 
       <div className="flex flex-col gap-2">
         <Label>{t("nodes.upscale.model")}</Label>
         {options.is_own_model ? (
-          <div className="flex items-center gap-2">
-            <Input
-              className="flex-1"
-              placeholder={t("nodes.upscale.placeholder")}
-              value={options.model}
-              onChange={(e) => {
-                changeValue({ model: e.target.value })
-              }}
-            />
-            {isTauri && (
-              <Button variant="outline" size="icon" onClick={handleBrowseFile}>
-                <IconFile className="size-4" />
-              </Button>
-            )}
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <Input
+                className="flex-1"
+                placeholder={t("nodes.upscale.placeholder")}
+                value={options.model}
+                aria-invalid={activeModelError === "model-path-not-found" || undefined}
+                onChange={(e) => {
+                  changeValue({ model: e.target.value })
+                }}
+              />
+              {isTauri && (
+                <Button variant="outline" size="icon" onClick={handleBrowseFile}>
+                  <IconFile className="size-4" />
+                </Button>
+              )}
+            </div>
+            {activeModelError === "model-path-not-found" && <p className="text-sm text-destructive">{t("nodes.upscale.model-path-not-found")}</p>}
           </div>
         ) : isTauri ? (
           <div className="flex flex-col gap-1.5">
@@ -231,7 +236,7 @@ export function UpscaleNodeBody({ id, dispatch: dispatchProp, idSuffix }: { id: 
                   renderValue={displayModelName}
                   getGroupName={displayModelName}
                   value={matchedModel}
-                  invalid={modelMissing}
+                  invalid={activeModelError !== null}
                   onChange={(model) => {
                     changeValue({ model: model })
                   }}
@@ -243,7 +248,7 @@ export function UpscaleNodeBody({ id, dispatch: dispatchProp, idSuffix }: { id: 
                 <IconFolderOpen className="size-4" />
               </Button>
             </div>
-            {modelMissing && <p className="text-sm text-destructive">{t("nodes.upscale.model-not-found")}</p>}
+            {activeModelError && !options.is_own_model && <p className="text-sm text-destructive">{t(`nodes.upscale.${activeModelError}`)}</p>}
             {registryMatch && (
               <Button
                 variant="link"

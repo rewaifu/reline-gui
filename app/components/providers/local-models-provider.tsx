@@ -18,11 +18,17 @@ export function matchModel(model: string, localModels: string[]): string | undef
   return localModels.find((candidate) => modelBasename(candidate) === target)
 }
 
+interface ModelsScanState {
+  folder: string
+  models: string[]
+  loading: boolean
+  error: boolean
+}
+
 export function LocalModelsProvider({ children }: { children: ReactNode }) {
   const isTauri = useIsTauri()
   const { modelsFolder, setModelsFolder } = usePreferences()
-  const [localModels, setLocalModels] = useState<string[]>([])
-  const [loading, setLoading] = useState(false)
+  const [scanState, setScanState] = useState<ModelsScanState>({ folder: "", models: [], loading: false, error: false })
   const [nonce, setNonce] = useState(0)
 
   const rescan = useCallback(() => setNonce((value) => value + 1), [])
@@ -30,13 +36,15 @@ export function LocalModelsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void nonce
 
-    if (!isTauri || !modelsFolder) {
-      setLocalModels([])
-      return
-    }
+    if (!isTauri || !modelsFolder) return
 
     let cancelled = false
-    setLoading(true)
+    setScanState((prev) => ({
+      folder: modelsFolder,
+      models: prev.folder === modelsFolder ? prev.models : [],
+      loading: true,
+      error: false,
+    }))
 
     const scan = async () => {
       try {
@@ -44,12 +52,10 @@ export function LocalModelsProvider({ children }: { children: ReactNode }) {
         const entries = await readDir(modelsFolder)
         const folder = modelsFolder.replace(/\\/g, "/")
         const files = entries.filter((entry) => entry.name && MODEL_EXTENSIONS.test(entry.name)).map((entry) => `${folder}/${entry.name}`)
-        if (!cancelled) setLocalModels(files)
+        if (!cancelled) setScanState({ folder: modelsFolder, models: files, loading: false, error: false })
       } catch (err) {
         console.error("Failed to read models folder:", err)
-        if (!cancelled) setLocalModels([])
-      } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setScanState({ folder: modelsFolder, models: [], loading: false, error: true })
       }
     }
 
@@ -60,9 +66,15 @@ export function LocalModelsProvider({ children }: { children: ReactNode }) {
     }
   }, [isTauri, modelsFolder, nonce])
 
+  const active = isTauri && !!modelsFolder
+  const scanned = active && scanState.folder === modelsFolder
+  const localModels = scanned ? scanState.models : []
+  const loading = active && (!scanned || scanState.loading)
+  const scanError = scanned && scanState.error
+
   const value = useMemo<LocalModelsContextValue>(
-    () => ({ modelsFolder, setModelsFolder, localModels, loading, rescan }),
-    [modelsFolder, setModelsFolder, localModels, loading, rescan],
+    () => ({ modelsFolder, setModelsFolder, localModels, loading, scanError, rescan }),
+    [modelsFolder, setModelsFolder, localModels, loading, scanError, rescan],
   )
 
   return <LocalModelsContext.Provider value={value}>{children}</LocalModelsContext.Provider>

@@ -14,6 +14,10 @@ import { NodesActionType } from "~/types/actions"
 import { useSortable } from "@dnd-kit/react/sortable"
 import { useTranslation } from "react-i18next"
 import { useActiveNode } from "~/hooks/useActiveNode"
+import { useUpscaleModelStatus } from "~/hooks/useUpscaleModelStatus"
+import { usePathsExist } from "~/hooks/usePathsExist"
+import { useIsTauri } from "~/hooks/useIsTauri"
+import type { FolderReaderNodeOptions, UpscaleNodeOptions } from "~/types/options"
 
 function Combobox({
   allValues,
@@ -84,6 +88,14 @@ export function NodeResolver({ id, index }: { id: number; index: number }) {
     return null
   }
 
+  const isTauri = useIsTauri()
+  const upscaleOptions = data.type === NodeType.UPSCALE ? (data.options as UpscaleNodeOptions) : null
+  const { modelError: upscaleModelError } = useUpscaleModelStatus(upscaleOptions)
+  const folderOptions = data.type === NodeType.FOLDER_READER ? (data.options as FolderReaderNodeOptions) : null
+  const folderPath = folderOptions?.path.trim() ?? ""
+  const folderPathsExist = usePathsExist(isTauri && data.enabled !== false && folderPath ? [folderPath] : [])
+  const folderError = isTauri && data.enabled !== false && folderOptions !== null && (!folderPath || folderPathsExist[folderPath] === false)
+  const nodeHasError = data.enabled !== false && (upscaleModelError !== null || folderError)
   const NodeBodyComponent = NODE_BODY_COMPONENTS[data.type]
   const { ref, handleRef, isDragSource } = useSortable({
     id: `node-${data.id}`,
@@ -172,7 +184,14 @@ export function NodeResolver({ id, index }: { id: number; index: number }) {
             })
           }}
         >
-          <Card className={cn("rounded-xl", data.enabled === false && "opacity-60", data.id === activeNodeId && "ring-2 ring-primary")}>
+          <Card
+            className={cn(
+              "rounded-xl",
+              data.enabled === false && "opacity-60",
+              data.id === activeNodeId && (nodeHasError ? "ring-2 ring-destructive" : "ring-2 ring-primary"),
+              nodeHasError && (data.id === activeNodeId ? "bg-destructive/5" : "bg-destructive/15"),
+            )}
+          >
             <CardHeader className="flex flex-row px-2 md:px-4">
               <Button
                 ref={handleRef}

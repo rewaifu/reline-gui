@@ -109,6 +109,7 @@ export interface LocalModelsContextValue {
   setModelsFolder: (value: string) => void
   localModels: string[]
   loading: boolean
+  scanError: boolean
   rescan: () => void
 }
 

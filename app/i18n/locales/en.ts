@@ -13,6 +13,8 @@ export const en = {
       },
       recursive: "Recursive",
       unarchive: "Unarchive",
+      "path-not-found": "Folder does not exist",
+      "path-empty": "Select a folder",
     },
     "folder-writer": {
       path: "Path to folder",
@@ -127,6 +129,9 @@ export const en = {
       "target-scale-warning": "Current scale factor exceeds model capabilities ({{modelScale}}x)",
       "target-scale-unknown": "Scale factor not found, exceeding will cause an error",
       "model-not-found": "Model not found in the selected models folder",
+      "model-path-not-found": "Model file not found at the specified path",
+      "models-folder-error": "Failed to read the models folder",
+      "models-folder-not-selected": "Select a models folder to find the model",
       "download-from-registry": 'Found in the model registry. Download "{{name}}"',
     },
     "node-type-options": {
