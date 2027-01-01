@@ -1,13 +1,11 @@
-## Successor to the now-deprecated [Reline Local GUI](https://github.com/breadyk/reline-local-GUI)
-
----
-
-We've completely rebuilt it from the ground up: the local configurator is now much lighter, faster, and more advanced.
-
----
-## What's new in 3.0.1
-- Fixed splash screen preloading skip on release builds
-- Added more lazy imports to improve loading time
+## What's new in 3.1.0
+- Added the ability to choose a custom folder for dependencies in Settings → Dependencies (idea by Vexeone): the folder is also checked for an existing installation
+- Added a spinning logo animation while the pipeline is running (idea by Umzi). It can be disabled in Preferences → Interface
+- Added PSD/PSB support: composite preview in Levels and Screentone previews, thumbnails in the image picker, and image height detection in auto-screentone
+- Added pipeline validation: an errors/warnings panel in the footer flags missing folders or model files and redundant sharp/screentone nodes after MangaScale, highlights problematic nodes, and blocks launch on errors
+- Added model catalog caching with offline fallback in the model downloader
+- Disabled the native context menu on right-click in the desktop app
+- Fixed importing configs from the new Colab
 
 ## Downloads
 
