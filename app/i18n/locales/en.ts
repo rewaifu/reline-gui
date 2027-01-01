@@ -452,6 +452,7 @@ export const en = {
       noInternetError: "No internet connection. Check your network and try again.",
       downloadError: "Failed to download model. Please try again.",
       loadError: "Failed to load models list. Please try again later.",
+      cacheFallback: "Could not refresh the model list. Showing cached data.",
       deleteError: "Failed to delete model. Please try again.",
     },
     progress: {

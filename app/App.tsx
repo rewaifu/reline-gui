@@ -6,7 +6,6 @@ import { Toaster } from "~/components/ui/sonner"
 import { TooltipProvider } from "~/components/ui/tooltip"
 import { ActiveNodeContext, NodesContext, NodesDispatchContext, ModelsContext } from "~/context/contexts"
 import { nodesReducer } from "~/context/reducer"
-import { MODELS } from "~/constants"
 import { modelsQueryOptions } from "~/lib/queries"
 import { loadInitialNodes } from "~/lib/nodes-storage"
 import { ConfigToolbar } from "~/components/config/config-toolbar"
@@ -49,7 +48,7 @@ function SplashGate() {
 }
 
 function HomePage() {
-  const { data: models = MODELS } = useQuery(modelsQueryOptions)
+  const { data: models = [] } = useQuery(modelsQueryOptions)
   const isTauri = useIsTauri()
   const prepareNodes = usePrepareNodes()
 

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { ModelsContext, NodesContext, NodesDispatchContext } from "~/context/contexts"
 import { DType, TilerType } from "~/types/enums"
 import { Label } from "../ui/label"
-import { DEFAULT_MODEL, DEFAULT_TILE_SIZE, MODELS } from "~/constants"
+import { DEFAULT_MODEL, DEFAULT_TILE_SIZE } from "~/constants"
 import { Input } from "../ui/input"
 import { Checkbox } from "../ui/checkbox"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "../ui/select"
@@ -178,16 +178,15 @@ export function UpscaleNodeBody({ id, dispatch: dispatchProp, idSuffix }: { id: 
   const matchedModel = isTauri ? matchModel(options.model, localModels) : undefined
   const modelMissing = isTauri && !options.is_own_model && !!modelsFolder && !!options.model && !matchedModel
   const localMatchMissing = isTauri && !options.is_own_model && !!options.model && !matchedModel
-  const registryCache = useMemo(() => new Set(MODELS.map(normalizeModelName)), [])
   const targetModelName = normalizeModelName(options.model)
-  const cachedInRegistry = localMatchMissing && registryCache.has(targetModelName)
-  const { data: remoteModels } = useQuery({ ...remoteModelsQueryOptions, enabled: localMatchMissing && !cachedInRegistry })
+  const { data: catalog } = useQuery({ ...remoteModelsQueryOptions, enabled: localMatchMissing })
   const registryMatch = useMemo(() => {
     if (!localMatchMissing) return undefined
-    if (registryCache.has(targetModelName)) return targetModelName
-    if (remoteModels?.some((item) => normalizeModelName(item.filename) === targetModelName)) return targetModelName
-    return undefined
-  }, [localMatchMissing, registryCache, targetModelName, remoteModels])
+    const found = catalog?.models.some(
+      (item) => normalizeModelName(item.name) === targetModelName || normalizeModelName(item.filename) === targetModelName,
+    )
+    return found ? targetModelName : undefined
+  }, [localMatchMissing, targetModelName, catalog])
 
   const changeValue = (newOptions: Partial<UpscaleNodeOptions>) => {
     dispatch({

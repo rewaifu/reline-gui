@@ -21,6 +21,8 @@ pub(crate) struct RemoteModel {
     pub(crate) ext: String,
     #[serde(default)]
     pub(crate) size: u64,
+    #[serde(default)]
+    pub(crate) uploaded: String,
     pub(crate) url: String,
 }
 

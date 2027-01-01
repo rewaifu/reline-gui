@@ -5,4 +5,5 @@ export interface ModelFile {
   url: string
   ext: string
   size?: number
+  uploaded?: string
 }

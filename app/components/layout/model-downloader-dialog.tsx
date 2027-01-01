@@ -31,7 +31,8 @@ export function ModelDownloaderDialog({
   const { t } = useTranslation()
   const { modelsFolder, setModelsFolder, localModels } = useLocalModels()
   const { downloads, startDownload, cancelDownload, deleteModel, clearDownload } = useModelDownloads()
-  const { data: remoteModels, isLoading, isError, error, refetch, isFetching } = useQuery({ ...remoteModelsQueryOptions, enabled: open })
+  const { data: catalog, isLoading, isError, error, refetch, isFetching } = useQuery({ ...remoteModelsQueryOptions, enabled: open })
+  const remoteModels = catalog?.models
   const [deleting, setDeleting] = useState<string | null>(null)
   const [filter, setFilter] = useState("")
   const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>({})
@@ -217,6 +218,16 @@ export function ModelDownloaderDialog({
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("backend.models.filter")} className="pl-8 select-text" />
         </div>
 
+        {isError && catalog && !isFetching && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm">
+            <span>{t("backend.models.cacheFallback")}</span>
+            <Button variant="ghost" size="sm" onClick={() => void refetch()}>
+              <IconRefresh />
+              {t("backend.models.retry")}
+            </Button>
+          </div>
+        )}
+
         <ScrollArea
           className="relative h-96 w-full overflow-hidden rounded-xl border bg-background
                      before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-4
@@ -227,7 +238,7 @@ export function ModelDownloaderDialog({
                      data-[overflow-y-end]:after:opacity-100"
         >
           <div className="flex flex-col gap-4 p-4">
-            {isError ? (
+            {isError && !catalog ? (
               <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
                 <span>{String(error).includes("No internet connection") ? t("backend.models.noInternetError") : t("backend.models.loadError")}</span>
                 <Button variant="ghost" size="sm" onClick={() => void refetch()} disabled={isFetching}>
@@ -235,7 +246,7 @@ export function ModelDownloaderDialog({
                   {t("backend.models.retry")}
                 </Button>
               </div>
-            ) : isLoading || !remoteModels ? (
+            ) : isLoading || !catalog ? (
               <div className="py-8 text-center text-sm text-muted-foreground">{t("backend.models.loading")}</div>
             ) : groupedModels.length === 0 ? (
               <div className="py-8 text-center text-sm text-muted-foreground">{t("backend.models.noMatches")}</div>
