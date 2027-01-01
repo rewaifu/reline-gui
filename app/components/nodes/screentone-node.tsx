@@ -29,6 +29,7 @@ import { useIsTauri } from "~/hooks/useIsTauri"
 import { usePreferences } from "~/components/providers/preferences-provider"
 import { computeAutoParams, detectDominantHeight } from "~/lib/screentone-auto"
 import { ScreentoneAutoDialog } from "~/components/nodes/screentone-auto-dialog"
+import { MangascaleWarning } from "~/components/nodes/mangascale-warning"
 
 function AutoDotHint({ hint, className }: { hint: { text: string; tooltip: string }; className?: string }) {
     return (
@@ -264,6 +265,7 @@ export function ScreentoneNodeBody({id, dispatch: dispatchProp, idSuffix}: { id:
 
     return (
         <div className="flex flex-col gap-5">
+            <MangascaleWarning nodeId={id}/>
             <div className="flex items-end justify-between gap-3">
                 <div className="flex flex-col gap-2">
                 <Label>{t('nodes.screentone.halftone-mode')}</Label>

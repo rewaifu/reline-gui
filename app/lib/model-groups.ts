@@ -3,8 +3,15 @@ export interface ModelGroup {
   items: string[]
 }
 
+const MANGASCALE_MATCHERS = ["ms", "mangascale", "mangajanai", "digimanga"]
+
+export function isMangascaleModel(model: string): boolean {
+  const name = model.replace(/^.*[\\/]/, "").toLowerCase()
+  return MANGASCALE_MATCHERS.some((matcher) => name.includes(matcher))
+}
+
 const MODEL_GROUP_DEFINITIONS: { label: string; matchers: string[] }[] = [
-  { label: "Mangascale", matchers: ["ms", "mangascale", "mangajanai", "digimanga"] },
+  { label: "Mangascale", matchers: MANGASCALE_MATCHERS },
   { label: "Descreentone", matchers: ["ds", "descreentone", "descreenon"] },
   { label: "Digital Art", matchers: ["illustration", "digitalart", "digital_art", "enhancr_da"] },
   { label: "Decompress", matchers: ["jpeg", "decompress"] },

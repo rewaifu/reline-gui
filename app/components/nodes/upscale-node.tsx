@@ -22,6 +22,7 @@ import {
   ComboboxSeparator,
 } from "~/components/ui/combobox"
 import { groupModels, type ModelGroup } from "~/lib/model-groups"
+import { shouldWarnMangascale } from "~/lib/mangascale-warning"
 import { FieldGroup, FieldLabel, Field } from "~/components/ui/field.tsx"
 import { Separator } from "~/components/ui/separator.tsx"
 import { useTranslation } from "react-i18next"
@@ -188,6 +189,7 @@ export function UpscaleNodeBody({ id, dispatch: dispatchProp, idSuffix }: { id: 
     )
     return found ? targetModelName : undefined
   }, [localMatchMissing, targetModelName, catalog])
+  const showMangascaleWarning = useMemo(() => shouldWarnMangascale(nodes, id), [nodes, id])
 
   const changeValue = (newOptions: Partial<UpscaleNodeOptions>) => {
     dispatch({
@@ -273,6 +275,11 @@ export function UpscaleNodeBody({ id, dispatch: dispatchProp, idSuffix }: { id: 
               })
             }}
           />
+        )}
+        {showMangascaleWarning && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-600 dark:text-amber-400">
+            {t("nodes.upscale.mangascale-warning")}
+          </div>
         )}
       </div>
       <Separator />

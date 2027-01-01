@@ -133,7 +133,9 @@ export const en = {
       "models-folder-error": "Failed to read the models folder",
       "models-folder-not-selected": "Select a models folder to find the model",
       "download-from-registry": 'Found in the model registry. Download "{{name}}"',
+      "mangascale-warning": "MangaScale already preserves the screentone — sharpening and halftone nodes below are usually unnecessary.",
     },
+    "mangascale-warning": "MangaScale above in the pipeline already preserves the screentone — this node is usually unnecessary.",
     "node-type-options": {
       folder_reader: "Folder reader",
       folder_writer: "Folder writer",

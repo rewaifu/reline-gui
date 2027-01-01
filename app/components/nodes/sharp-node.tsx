@@ -12,6 +12,7 @@ import {DEFAULT_CANNY_TYPE} from "~/constants"
 import {FieldGroup, FieldLabel, Field} from "~/components/ui/field.tsx";
 import {Separator} from "~/components/ui/separator.tsx";
 import {useTranslation} from "react-i18next"
+import {MangascaleWarning} from "~/components/nodes/mangascale-warning"
 
 export function SharpNodeBody({id, dispatch: dispatchProp, idSuffix}: { id: number; dispatch?: Dispatch<NodesAction>; idSuffix?: string }) {
     const {t} = useTranslation()
@@ -38,6 +39,7 @@ export function SharpNodeBody({id, dispatch: dispatchProp, idSuffix}: { id: numb
     }
     return (
         <div className="flex flex-col gap-3">
+            <MangascaleWarning nodeId={id}/>
             <div className="flex flex-col gap-4">
 
                 {/* Low and High input container */}

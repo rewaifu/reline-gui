@@ -17,6 +17,7 @@ import { useActiveNode } from "~/hooks/useActiveNode"
 import { useUpscaleModelStatus } from "~/hooks/useUpscaleModelStatus"
 import { usePathsExist } from "~/hooks/usePathsExist"
 import { useIsTauri } from "~/hooks/useIsTauri"
+import { isMangascaleWarningNode } from "~/lib/mangascale-warning"
 import type { FolderReaderNodeOptions, UpscaleNodeOptions } from "~/types/options"
 
 function Combobox({
@@ -96,6 +97,7 @@ export function NodeResolver({ id, index }: { id: number; index: number }) {
   const folderPathsExist = usePathsExist(isTauri && data.enabled !== false && folderPath ? [folderPath] : [])
   const folderError = isTauri && data.enabled !== false && folderOptions !== null && (!folderPath || folderPathsExist[folderPath] === false)
   const nodeHasError = data.enabled !== false && (upscaleModelError !== null || folderError)
+  const mangascaleWarning = data.enabled !== false && isMangascaleWarningNode(nodes, data.id)
   const NodeBodyComponent = NODE_BODY_COMPONENTS[data.type]
   const { ref, handleRef, isDragSource } = useSortable({
     id: `node-${data.id}`,
@@ -188,8 +190,10 @@ export function NodeResolver({ id, index }: { id: number; index: number }) {
             className={cn(
               "rounded-xl",
               data.enabled === false && "opacity-60",
-              data.id === activeNodeId && (nodeHasError ? "ring-2 ring-destructive" : "ring-2 ring-primary"),
+              data.id === activeNodeId &&
+                (nodeHasError ? "ring-2 ring-destructive" : mangascaleWarning ? "ring-2 ring-amber-500" : "ring-2 ring-primary"),
               nodeHasError && (data.id === activeNodeId ? "bg-destructive/5" : "bg-destructive/15"),
+              !nodeHasError && mangascaleWarning && (data.id === activeNodeId ? "bg-amber-500/10" : "bg-amber-500/20"),
             )}
           >
             <CardHeader className="flex flex-row px-2 md:px-4">

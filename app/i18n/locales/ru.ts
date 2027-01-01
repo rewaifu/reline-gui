@@ -133,7 +133,9 @@ export const ru = {
       "models-folder-error": "Не удалось прочитать папку с моделями",
       "models-folder-not-selected": "Выберите папку с моделями, чтобы найти модель",
       "download-from-registry": "Найдена в реестре моделей. Скачать «{{name}}»",
+      "mangascale-warning": "MangaScale уже сохраняет скринтон — узлы резкости и полутона ниже обычно не нужны.",
     },
+    "mangascale-warning": "MangaScale выше по пайплайну уже сохраняет скринтон — этот узел обычно не нужен.",
     "node-type-options": {
       folder_reader: "Чтение",
       folder_writer: "Запись",
