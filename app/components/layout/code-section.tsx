@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next"
 import { usePrepareNodes } from "~/hooks/usePrepareNodes.ts"
 import { useIsTauri } from "~/hooks/useIsTauri.ts"
 import { useActiveNode } from "~/hooks/useActiveNode.ts"
+import { usePipelineAlerts } from "~/hooks/usePipelineAlerts.ts"
 import { NodesActionType } from "~/types/actions.ts"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs.tsx"
 
@@ -40,6 +41,17 @@ export function CodeSection() {
   const prepareNodes = usePrepareNodes()
   const { activeNodeId, setActiveNodeId } = useActiveNode()
   const blockRefs = useRef<(HTMLSpanElement | null)[]>([])
+  const { errors, warnings } = usePipelineAlerts(nodes)
+  const alertKinds = useMemo(() => {
+    const result = new Map<number, "error" | "warning">()
+    for (const alert of warnings) {
+      for (const nodeId of alert.nodeIds ?? [alert.nodeId]) result.set(nodeId, "warning")
+    }
+    for (const alert of errors) {
+      for (const nodeId of alert.nodeIds ?? [alert.nodeId]) result.set(nodeId, "error")
+    }
+    return result
+  }, [errors, warnings])
 
   const codeBlocks = useMemo(() => {
     const entries = convertToPureWithSources(nodes)
@@ -192,6 +204,7 @@ export function CodeSection() {
                           const isGroupStart = index === 0 || codeBlocks[index - 1].sourceId !== block.sourceId
                           const isGroupEnd = index === codeBlocks.length - 1 || codeBlocks[index + 1].sourceId !== block.sourceId
                           const isActive = block.sourceId === activeNodeId
+                          const severity = alertKinds.get(block.sourceId)
                           return (
                             // biome-ignore lint/a11y/useKeyWithClickEvents: selecting a node from its code block is a pointer convenience; keyboard users select from the node list
                             <span
@@ -207,7 +220,13 @@ export function CodeSection() {
                               }}
                               className={cn(
                                 "block cursor-pointer p-0! transition-colors",
-                                isActive ? "bg-primary/10!" : "bg-transparent!",
+                                isActive
+                                  ? severity === "error"
+                                    ? "bg-destructive/25!"
+                                    : severity === "warning"
+                                      ? "bg-amber-500/25!"
+                                      : "bg-primary/10!"
+                                  : "bg-transparent!",
                                 isActive && isGroupStart && "rounded-t-sm",
                                 isActive && isGroupEnd && "rounded-b-sm",
                               )}

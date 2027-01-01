@@ -387,8 +387,7 @@ export const en = {
       selectTitle: "Select dependencies folder",
       changed: "Dependencies folder changed",
       confirmTitle: "Change dependencies folder?",
-      confirmDesc:
-        "Installed dependencies in {{path}} ({{size}}) will be removed. You will need to install them again in the new folder.",
+      confirmDesc: "Installed dependencies in {{path}} ({{size}}) will be removed. You will need to install them again in the new folder.",
       confirm: "Remove and change",
       cancel: "Cancel",
     },
@@ -438,6 +437,14 @@ export const en = {
     openInExplorer: "Open in Explorer",
     stopSound: "Stop sound",
     errorDetails: "Error details",
+    alerts: {
+      title: "Errors and warnings",
+      errors: "Errors",
+      warnings: "Warnings",
+      empty: "No errors or warnings",
+      disableNode: "Disable this node",
+      disableNodes: "Disable these nodes",
+    },
     models: {
       title: "Download models",
       noFolder: "No folder selected",

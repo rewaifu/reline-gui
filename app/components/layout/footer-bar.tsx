@@ -1,4 +1,6 @@
 import {
+  IconAlertTriangle,
+  IconArrowRight,
   IconArrowUpCircle,
   IconBrandDiscordFilled,
   IconBrandGithub,
@@ -9,6 +11,7 @@ import {
   IconPlayerPlay,
   IconPlayerStop,
   IconSettings,
+  IconTool,
 } from "@tabler/icons-react"
 import { Suspense, useContext, useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -23,12 +26,18 @@ import { DocumentationDialog } from "~/components/docs/documentation-dialog.tsx"
 import { ModelDownloaderDialog } from "~/components/providers/lazy-dialogs"
 import { ReadySignal } from "~/components/providers/ready-signal"
 import { useUpdater } from "~/components/providers/updater-provider"
+import { type PipelineAlert, usePipelineAlerts } from "~/hooks/usePipelineAlerts"
+import { Popover, PopoverContent, PopoverTrigger } from "~/components/ui/popover"
+import { cn, scrollIntoViewWithOffset } from "~/lib/utils"
+import { useActiveNode } from "~/hooks/useActiveNode"
 import { UpdateDialog } from "~/components/updates/update-dialog"
 import { Button } from "~/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/components/ui/dialog"
 import { Progress } from "~/components/ui/progress"
+import { ScrollArea, ScrollBar } from "~/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip"
-import { NodesContext } from "~/context/contexts"
+import { NodesContext, NodesDispatchContext } from "~/context/contexts"
+import { NodesActionType } from "~/types/actions"
 import { useMediaQuery } from "~/hooks/useMediaQuery"
 import { CollabLogo } from "~/svg/collab"
 import { NodeType } from "~/types/enums"
@@ -115,19 +124,16 @@ export function TauriFooter() {
   } = useBackendContext()
   const { openSettings, pending: settingsPending, preloadSettings } = useSettings()
   const { forceStopBackend } = usePreferences()
-  const {
-    activeCount,
-    dialogOpen,
-    dialogFilter,
-    dialogPending,
-    openDialog,
-    closeDialog,
-    preloadDialog,
-    markModelDownloaderReady,
-  } = useModelDownloads()
+  const { activeCount, dialogOpen, dialogFilter, dialogPending, openDialog, closeDialog, preloadDialog, markModelDownloaderReady } =
+    useModelDownloads()
   const soundPlaying = useSoundPlaying()
   const nodes = useContext(NodesContext)
+  const dispatch = useContext(NodesDispatchContext)
+  const alerts = usePipelineAlerts(nodes)
+  const hasBlockingErrors = alerts.errors.length > 0
+  const { setActiveNodeId } = useActiveNode()
   const { status: updateStatus } = useUpdater()
+  const [alertsOpen, setAlertsOpen] = useState(false)
   const [errorOpen, setErrorOpen] = useState(false)
   const [updateOpen, setUpdateOpen] = useState(false)
   const [showPercent, setShowPercent] = useState(false)
@@ -148,8 +154,91 @@ export function TauriFooter() {
     lastStageRef.current = stage
   }, [pendingStart, pipelineActive, stage])
 
+  const focusNode = (nodeId: number) => {
+    const node = nodes.find((item) => item.id === nodeId)
+    if (node?.collapsed) {
+      dispatch({
+        type: NodesActionType.CHANGE,
+        payload: { ...node, collapsed: false },
+      })
+    }
+    setActiveNodeId(nodeId)
+    setAlertsOpen(false)
+    requestAnimationFrame(() => {
+      const card = document.querySelector<HTMLElement>(`[data-node-card-id="${nodeId}"]`)
+      if (card) scrollIntoViewWithOffset(card)
+    })
+  }
+
+  const disableNodes = (nodeIds: number[]) => {
+    const ids = new Set(nodeIds)
+    for (const node of nodes) {
+      if (ids.has(node.id) && node.enabled !== false) {
+        dispatch({
+          type: NodesActionType.CHANGE,
+          payload: { ...node, enabled: false },
+        })
+      }
+    }
+  }
+
+  const renderAlertCard = (alert: PipelineAlert, kind: "error" | "warning") => {
+    const nodeTypes = alert.nodeTypes ?? [alert.nodeType]
+    const targetNodeId = alert.nodeIds?.[0] ?? alert.nodeId
+    const disableIds = alert.disableNodeIds
+    return (
+      <div
+        className={cn(
+          "group rounded-lg border text-xs transition-colors",
+          kind === "error"
+            ? "border-destructive/30 bg-destructive/5 hover:bg-destructive/10"
+            : "border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15",
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => focusNode(targetNodeId)}
+          className="flex w-full cursor-pointer items-start gap-2 rounded-lg p-2 text-left"
+        >
+          <IconAlertTriangle className={cn("mt-0.5 size-3.5 shrink-0", kind === "error" ? "text-destructive" : "text-amber-500")} />
+          <span className="min-w-0 flex-1">
+            <span className={cn("block font-medium", kind === "error" ? "text-destructive" : "text-amber-600 dark:text-amber-400")}>
+              {nodeTypes.map((type) => t(`nodes.node-type-options.${type}`)).join(", ")}
+            </span>
+            <span className="block">{t(alert.messageKey, alert.params)}</span>
+          </span>
+          <IconArrowRight
+            aria-hidden="true"
+            className={cn(
+              "mt-0.5 size-3.5 shrink-0 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100",
+              kind === "error" ? "text-destructive/70" : "text-amber-500/70",
+            )}
+          />
+        </button>
+        {disableIds && disableIds.length > 0 ? (
+          <div className="px-2 pb-2">
+            <Button
+              variant="ghost"
+              size="xs"
+              className={cn(
+                "w-full bg-transparent hover:text-inherit dark:hover:text-inherit",
+                kind === "error"
+                  ? "border border-destructive/40 hover:border-destructive/70 hover:bg-destructive/20 dark:hover:bg-destructive/20"
+                  : "border border-amber-500/40 hover:border-amber-500/70 hover:bg-amber-500/20 dark:hover:bg-amber-500/20",
+              )}
+              onClick={() => disableNodes(disableIds)}
+            >
+              <IconTool />
+              {t(disableIds.length === 1 ? "backend.alerts.disableNode" : "backend.alerts.disableNodes")}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+
   const depsUnavailable = !depsReady || installingDeps
-  const startDisabled = depsUnavailable || !canQueue
+  const startDisabled = depsUnavailable || !canQueue || hasBlockingErrors
   const playBusy = pendingStart || pipelineActive || stage === "starting"
   const playGreen = { borderColor: "#22c55e", color: "#22c55e", backgroundColor: "rgba(34,197,94,0.1)" }
   const playAmber = { borderColor: "#f59e0b", color: "#f59e0b", backgroundColor: "rgba(245,158,11,0.1)" }
@@ -180,7 +269,7 @@ export function TauriFooter() {
         <Button
           size="icon-lg"
           variant="outline"
-          style={depsUnavailable ? grayStyle : playGreen}
+          style={depsUnavailable || hasBlockingErrors ? grayStyle : playGreen}
           onClick={
             startDisabled
               ? undefined
@@ -209,6 +298,56 @@ export function TauriFooter() {
 
       <div className="flex min-w-0 flex-1 items-center gap-3 pl-1">
         <Progress value={progress} className="w-[200px] shrink-0" indicatorClassName={isError ? "bg-red-500" : "bg-green-500"} />
+        <Popover open={alertsOpen} onOpenChange={setAlertsOpen}>
+          <PopoverTrigger
+            render={
+              <Button variant="ghost" size="lg" className="shrink-0 gap-2 px-2" aria-label={t("backend.alerts.title")}>
+                <span className="flex items-center gap-1">
+                  <IconAlertTriangle className={cn("size-4", alerts.errors.length > 0 ? "text-destructive" : "text-muted-foreground/40")} />
+                  <span className={cn("min-w-3 text-xs tabular-nums", alerts.errors.length > 0 ? "text-destructive" : "text-muted-foreground/60")}>
+                    {alerts.errors.length}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1">
+                  <IconAlertTriangle className={cn("size-4", alerts.warnings.length > 0 ? "text-amber-500" : "text-muted-foreground/40")} />
+                  <span className={cn("min-w-3 text-xs tabular-nums", alerts.warnings.length > 0 ? "text-amber-500" : "text-muted-foreground/60")}>
+                    {alerts.warnings.length}
+                  </span>
+                </span>
+              </Button>
+            }
+          />
+          <PopoverContent align="start" side="top" sideOffset={10} className="w-96 select-none">
+            <ScrollArea className="max-h-72 w-full overflow-hidden [&_[data-slot=scroll-area-viewport]]:max-h-72">
+              <div className="flex flex-col gap-3 pr-3">
+                {alerts.errors.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-destructive">{t("backend.alerts.errors")}</h3>
+                    <ul className="flex flex-col gap-1.5">
+                      {alerts.errors.map((alert) => (
+                        <li key={`${alert.nodeId}-${alert.messageKey}`}>{renderAlertCard(alert, "error")}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {alerts.warnings.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    <h3 className="text-xs font-medium uppercase tracking-wide text-amber-500">{t("backend.alerts.warnings")}</h3>
+                    <ul className="flex flex-col gap-1.5">
+                      {alerts.warnings.map((alert) => (
+                        <li key={`${alert.nodeId}-${alert.messageKey}`}>{renderAlertCard(alert, "warning")}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {alerts.errors.length === 0 && alerts.warnings.length === 0 && (
+                  <p className="text-xs text-muted-foreground">{t("backend.alerts.empty")}</p>
+                )}
+              </div>
+              <ScrollBar className="mr-1 my-2" />
+            </ScrollArea>
+          </PopoverContent>
+        </Popover>
         {depsStatus != null && !depsReady && !installingDeps ? (
           <Button
             variant="link"
