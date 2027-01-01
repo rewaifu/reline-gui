@@ -54,6 +54,7 @@ export interface Preferences {
   screentoneMinProduct: number
   screentoneFractionalDot: boolean
   forceStopBackend: boolean
+  spinLogo: boolean
   autoCheckUpdates: boolean
   nodeDefaults: NodeDefaults
   defaultReaderPath: string
@@ -78,6 +79,7 @@ export interface PreferencesContextValue extends GeneralPreferences {
   setScreentoneMinProduct: (value: number) => void
   setScreentoneFractionalDot: (value: boolean) => void
   setForceStopBackend: (value: boolean) => void
+  setSpinLogo: (value: boolean) => void
   setAutoCheckUpdates: (value: boolean) => void
   setDefaultReaderPath: (value: string) => void
   setDefaultWriterPath: (value: string) => void

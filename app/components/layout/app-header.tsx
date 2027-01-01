@@ -7,6 +7,7 @@ import { LanguageSelect } from "~/components/layout/language-select.tsx"
 import { ModeToggle } from "~/components/layout/mode-toggle"
 import { WindowControls } from "~/components/layout/window-controls"
 import { Separator } from "~/components/ui/separator.tsx"
+import { usePreferences } from "~/components/providers/preferences-provider"
 import { useCustomTitlebar } from "~/hooks/useCustomTitlebar"
 import { useIsTauri } from "~/hooks/useIsTauri"
 import { useMediaQuery } from "~/hooks/useMediaQuery"
@@ -16,10 +17,11 @@ const RAPID_CLICK_MS = 500
 const CLICKS_TO_TRIGGER = 5
 const COMIC_SANS = '"Comic Sans MS", "Comic Sans", cursive'
 
-export function AppHeader() {
+export function AppHeader({ processing = false }: { processing?: boolean }) {
   const { t } = useTranslation()
   const isTauri = useIsTauri()
   const customTitlebar = useCustomTitlebar()
+  const { spinLogo } = usePreferences()
   const isDesktop = useMediaQuery("(min-width: 768px)")
 
   const conf = isDesktop ? t("home-page.title") : t("home-page.title").substring(0, 6)
@@ -64,7 +66,7 @@ export function AppHeader() {
       data-tauri-drag-region={customTitlebar || undefined}
     >
       <div className="flex flex-row gap-2 items-center">
-        {stage === 0 && <KumaLogo />}
+        {stage === 0 && <KumaLogo spinning={processing && spinLogo} />}
         <div className="flex flex-row gap-2">
           <h1
             onClick={handleLogoClick}

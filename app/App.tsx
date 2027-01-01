@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from "react"
+import { type ReactNode, useEffect, useMemo, useReducer, useState } from "react"
 import { invoke } from "@tauri-apps/api/core"
 import { ThemeProvider } from "next-themes"
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
@@ -51,7 +51,6 @@ function SplashGate() {
 function HomePage() {
   const { data: models = MODELS } = useQuery(modelsQueryOptions)
   const isTauri = useIsTauri()
-  const customTitlebar = useCustomTitlebar()
   const prepareNodes = usePrepareNodes()
 
   // Tauri's webview shows its own native context menu on right-click.
@@ -93,28 +92,42 @@ function HomePage() {
   )
 
   return (
+    <NodesContext.Provider value={nodes}>
+      <NodesDispatchContext.Provider value={dispatch}>
+        <ActiveNodeContext.Provider value={activeNodeValue}>
+          <ConfigsProvider>
+            <ModelsContext.Provider value={models}>
+              {isTauri ? (
+                <BackendProvider>
+                  <SplashGate />
+                  <TauriPageFrame>{content}</TauriPageFrame>
+                </BackendProvider>
+              ) : (
+                <PageFrame processing={false}>{content}</PageFrame>
+              )}
+            </ModelsContext.Provider>
+          </ConfigsProvider>
+        </ActiveNodeContext.Provider>
+      </NodesDispatchContext.Provider>
+    </NodesContext.Provider>
+  )
+}
+
+function PageFrame({ processing, children }: { processing: boolean; children: ReactNode }) {
+  const customTitlebar = useCustomTitlebar()
+
+  return (
     <main className="flex flex-col h-screen gap-2 md:gap-4" data-tauri-drag-region={customTitlebar || undefined}>
-      <AppHeader />
-      <NodesContext.Provider value={nodes}>
-        <NodesDispatchContext.Provider value={dispatch}>
-          <ActiveNodeContext.Provider value={activeNodeValue}>
-            <ConfigsProvider>
-              <ModelsContext.Provider value={models}>
-                {isTauri ? (
-                  <BackendProvider>
-                    <SplashGate />
-                    {content}
-                  </BackendProvider>
-                ) : (
-                  content
-                )}
-              </ModelsContext.Provider>
-            </ConfigsProvider>
-          </ActiveNodeContext.Provider>
-        </NodesDispatchContext.Provider>
-      </NodesContext.Provider>
+      <AppHeader processing={processing} />
+      {children}
     </main>
   )
+}
+
+function TauriPageFrame({ children }: { children: ReactNode }) {
+  const { pipelineActive } = useBackendContext()
+
+  return <PageFrame processing={pipelineActive}>{children}</PageFrame>
 }
 
 export function App() {

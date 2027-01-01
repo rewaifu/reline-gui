@@ -183,6 +183,8 @@ export function PreferencesTab() {
     setScreentoneFractionalDot,
     forceStopBackend,
     setForceStopBackend,
+    spinLogo,
+    setSpinLogo,
     autoCheckUpdates,
     setAutoCheckUpdates,
     defaultReaderPath,
@@ -396,6 +398,23 @@ export function PreferencesTab() {
               </div>
               {updateStatus === "downloading" ? <Progress value={updateProgress ?? 0} indicatorClassName="bg-green-500" /> : null}
               {updateStatus === "error" && updateError ? <p className="break-words text-xs text-red-500">{updateError}</p> : null}
+            </CardContent>
+          </Card>
+        )}
+
+        {isTauri && (
+          <Card>
+            <CardHeader className="select-none">
+              <CardTitle>{t("backend.preferences.interfaceTitle")}</CardTitle>
+              <CardDescription>{t("backend.preferences.interfaceDesc")}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FieldGroup>
+                <Field orientation="horizontal">
+                  <Checkbox id="pref-spin-logo" checked={spinLogo} onCheckedChange={(checked) => setSpinLogo(!!checked)} />
+                  <FieldLabel htmlFor="pref-spin-logo">{t("backend.preferences.spinLogo")}</FieldLabel>
+                </Field>
+              </FieldGroup>
             </CardContent>
           </Card>
         )}

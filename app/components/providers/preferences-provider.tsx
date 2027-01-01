@@ -33,6 +33,7 @@ const DEFAULT_PREFERENCES: Preferences = {
   screentoneMinProduct: 10,
   screentoneFractionalDot: false,
   forceStopBackend: false,
+  spinLogo: true,
   autoCheckUpdates: true,
   nodeDefaults: {},
   defaultReaderPath: "",
@@ -128,6 +129,10 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     setPreferences((prev) => ({ ...prev, forceStopBackend: value }))
   }, [])
 
+  const setSpinLogo = useCallback((value: boolean) => {
+    setPreferences((prev) => ({ ...prev, spinLogo: value }))
+  }, [])
+
   const setAutoCheckUpdates = useCallback((value: boolean) => {
     setPreferences((prev) => ({ ...prev, autoCheckUpdates: value }))
   }, [])
@@ -187,6 +192,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       screentoneMinProduct: preferences.screentoneMinProduct,
       screentoneFractionalDot: preferences.screentoneFractionalDot,
       forceStopBackend: preferences.forceStopBackend,
+      spinLogo: preferences.spinLogo,
       autoCheckUpdates: preferences.autoCheckUpdates,
       nodeDefaults: preferences.nodeDefaults,
       defaultReaderPath: preferences.defaultReaderPath,
@@ -196,6 +202,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setScreentoneMinProduct,
       setScreentoneFractionalDot,
       setForceStopBackend,
+      setSpinLogo,
       setAutoCheckUpdates,
       setDefaultReaderPath,
       setDefaultWriterPath,
@@ -210,6 +217,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       preferences.screentoneMinProduct,
       preferences.screentoneFractionalDot,
       preferences.forceStopBackend,
+      preferences.spinLogo,
       preferences.autoCheckUpdates,
       preferences.nodeDefaults,
       preferences.defaultReaderPath,
@@ -219,6 +227,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setScreentoneMinProduct,
       setScreentoneFractionalDot,
       setForceStopBackend,
+      setSpinLogo,
       setAutoCheckUpdates,
       setDefaultReaderPath,
       setDefaultWriterPath,
