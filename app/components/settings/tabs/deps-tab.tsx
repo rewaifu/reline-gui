@@ -1,8 +1,8 @@
+import { IconAlertTriangle, IconCheck, IconLoader2, IconSettings, IconTerminal2, IconTrash, IconX } from "@tabler/icons-react"
+import anser from "anser"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import anser from "anser"
 import { toast } from "sonner"
-import { IconAlertTriangle, IconCheck, IconFolderOpen, IconLoader2, IconRefresh, IconTerminal2, IconTrash, IconX } from "@tabler/icons-react"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,10 +15,7 @@ import {
   AlertDialogTitle,
 } from "~/components/ui/alert-dialog"
 import { Button } from "~/components/ui/button"
-import { Input } from "~/components/ui/input"
 import { Progress } from "~/components/ui/progress"
-import { Separator } from "~/components/ui/separator"
-import type { SetDepsDirResult } from "~/hooks/useBackend/types"
 import { formatBytes } from "~/lib/utils"
 import type { CleanupInfo, DepsDirInfo, DepsStatus, DepsVersions, LogEntry, UvProgress } from "~/types/backend"
 
@@ -33,95 +30,8 @@ interface DepsTabProps {
   cleanupSize?: CleanupInfo | null
   onCleanup?: () => Promise<boolean>
   depsDir?: DepsDirInfo | null
-  onSetDepsDir?: (path: string | null, clearExisting?: boolean) => Promise<SetDepsDirResult>
-}
-
-interface DepsDirFieldProps {
-  depsDir: DepsDirInfo | null
-  disabled: boolean
-  onApply: (target: string | null, clearExisting?: boolean) => Promise<SetDepsDirResult>
-}
-
-function DepsDirField({ depsDir, disabled, onApply }: DepsDirFieldProps) {
-  const { t } = useTranslation()
-  const [local, setLocal] = useState(depsDir?.path ?? "")
-
-  useEffect(() => {
-    setLocal(depsDir?.path ?? "")
-  }, [depsDir?.path])
-
-  const apply = async (target: string | null, clearExisting = false) => {
-    const result = await onApply(target, clearExisting)
-    if (result !== "ok") setLocal(depsDir?.path ?? "")
-  }
-
-  const commit = () => {
-    if (!depsDir) return
-    const trimmed = local.trim()
-    const target = trimmed === "" ? null : trimmed
-    if ((target ?? depsDir.default_path) === depsDir.path) {
-      setLocal(depsDir.path)
-      return
-    }
-    void apply(target)
-  }
-
-  const handleBrowse = async () => {
-    try {
-      const { open } = await import("@tauri-apps/plugin-dialog")
-      const folder = await open({ directory: true, multiple: false, title: t("backend.depsDir.selectTitle") })
-      if (typeof folder === "string") void apply(folder)
-    } catch (err) {
-      console.error("Folder dialog failed:", err)
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor="deps-dir" className="text-xs font-medium text-muted-foreground">
-        {t("backend.depsDir.label")}
-      </label>
-      <div className="flex items-center gap-1.5">
-        <Input
-          id="deps-dir"
-          className="h-8 min-w-0 flex-1 font-mono text-xs"
-          value={local}
-          placeholder={depsDir?.default_path ?? ""}
-          disabled={disabled || !depsDir}
-          onChange={(e) => setLocal(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") commit()
-          }}
-        />
-        <Button
-          variant="outline"
-          size="icon-sm"
-          className="shrink-0"
-          disabled={disabled || !depsDir}
-          onClick={() => void handleBrowse()}
-          aria-label={t("backend.depsDir.browse")}
-          title={t("backend.depsDir.browse")}
-        >
-          <IconFolderOpen className="size-4" />
-        </Button>
-        {depsDir && !depsDir.is_default && (
-          <Button
-            variant="outline"
-            size="icon-sm"
-            className="shrink-0"
-            disabled={disabled}
-            onClick={() => void apply(null)}
-            aria-label={t("backend.depsDir.reset")}
-            title={t("backend.depsDir.reset")}
-          >
-            <IconRefresh className="size-4" />
-          </Button>
-        )}
-      </div>
-      <p className="text-[11px] leading-tight text-muted-foreground">{t("backend.depsDir.desc")}</p>
-    </div>
-  )
+  onOpenFolder?: (path: string) => Promise<void>
+  onOpenDepsDirDialog?: () => void
 }
 
 function AnsiLine({ text }: { text: string }) {
@@ -142,14 +52,13 @@ export function DepsTab({
   cleanupSize,
   onCleanup,
   depsDir,
-  onSetDepsDir,
+  onOpenFolder,
+  onOpenDepsDirDialog,
 }: DepsTabProps) {
   const { t } = useTranslation()
   const logsContainerRef = useRef<HTMLDivElement>(null)
   const [cleanupOpen, setCleanupOpen] = useState(false)
   const [cleaning, setCleaning] = useState(false)
-  const [changingDir, setChangingDir] = useState(false)
-  const [pendingDir, setPendingDir] = useState<{ target: string | null } | null>(null)
 
   useEffect(() => {
     if (logsContainerRef.current) {
@@ -183,39 +92,13 @@ export function DepsTab({
     }
   }
 
-  const applyDepsDir = async (target: string | null, clearExisting = false): Promise<SetDepsDirResult> => {
-    if (!onSetDepsDir) return "error"
-    setChangingDir(true)
-    try {
-      const result = await onSetDepsDir(target, clearExisting)
-      if (result === "confirm") {
-        setPendingDir({ target })
-      } else if (result === "ok") {
-        toast.success(t("backend.depsDir.changed"))
-      }
-      return result
-    } finally {
-      setChangingDir(false)
-    }
-  }
-
-  const confirmDepsDir = () => {
-    const target = pendingDir?.target ?? null
-    setPendingDir(null)
-    void applyDepsDir(target, true)
-  }
-
   const showCleanup = onCleanup != null && (cleanupSize?.total_bytes ?? 0) > 0
 
   return (
     <>
       <div className="grid grid-cols-2 grid-rows-1 gap-5 flex-1 min-h-0">
         {/* Left column: deps, versions, install */}
-        <div className="flex flex-col gap-3 min-h-0 overflow-hidden">
-          <DepsDirField depsDir={depsDir ?? null} disabled={installingDeps || cleaning || changingDir} onApply={applyDepsDir} />
-
-          <Separator />
-
+        <div className="flex flex-col gap-3 min-h-0 overflow-hidden select-none">
           {/* Status Items */}
           <div className="space-y-1.5">
             {statusItems.map((item) => (
@@ -270,13 +153,33 @@ export function DepsTab({
             )}
 
             {/* Button */}
-            <div className="space-y-1.5">
-              <Button variant={depsInstalled ? "outline" : "default"} className="w-full" disabled={installingDeps} onClick={handleInstall}>
-                {installingDeps ? <IconLoader2 className="animate-spin" /> : depsInstalled ? t("backend.updateLibs") : t("backend.installDeps")}
-              </Button>
-              <p className="text-[11px] text-muted-foreground leading-tight">
-                {depsInstalled ? t("backend.updateLibsDesc") : t("backend.installDepsDesc")}
-              </p>
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-1.5">
+                <Button variant="default" className="min-w-0 flex-1" disabled={installingDeps} onClick={handleInstall}>
+                  {installingDeps ? <IconLoader2 className="animate-spin" /> : depsInstalled ? t("backend.updateLibs") : t("backend.installDeps")}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="shrink-0"
+                  disabled={installingDeps || cleaning}
+                  onClick={() => onOpenDepsDirDialog?.()}
+                  aria-label={t("backend.depsDir.browse")}
+                  title={t("backend.depsDir.browse")}
+                >
+                  <IconSettings className="size-4" />
+                </Button>
+              </div>
+              {depsDir?.path ? (
+                <button
+                  type="button"
+                  className="cursor-pointer text-center font-mono text-[11px] leading-tight break-all text-muted-foreground transition-colors hover:text-foreground hover:underline"
+                  title={t("backend.openInExplorer")}
+                  onClick={() => void onOpenFolder?.(depsDir.path)}
+                >
+                  {depsDir.path}
+                </button>
+              ) : null}
             </div>
 
             {/* Progress message */}
@@ -321,7 +224,7 @@ export function DepsTab({
 
         {/* Right column: Logs */}
         <div className="flex flex-col min-h-0">
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center justify-between mb-1.5 select-none">
             <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
               <IconTerminal2 className="size-3.5" />
               {t("backend.viewLogs")}
@@ -342,29 +245,6 @@ export function DepsTab({
           </div>
         </div>
       </div>
-
-      <AlertDialog open={pendingDir !== null} onOpenChange={(open) => !open && setPendingDir(null)}>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
-              <IconFolderOpen />
-            </AlertDialogMedia>
-            <AlertDialogTitle>{t("backend.depsDir.confirmTitle")}</AlertDialogTitle>
-            <AlertDialogDescription className="[overflow-wrap:anywhere]">
-              {t("backend.depsDir.confirmDesc", {
-                path: depsDir?.path ?? "",
-                size: formatBytes(cleanupSize?.total_bytes ?? 0),
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("backend.depsDir.cancel")}</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={confirmDepsDir}>
-              {t("backend.depsDir.confirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
 
       <AlertDialog open={cleanupOpen} onOpenChange={setCleanupOpen}>
         <AlertDialogContent size="sm">

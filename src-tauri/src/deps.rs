@@ -11,7 +11,7 @@ use crate::util::{
 };
 use crate::uv::{
     check_nvidia_gpu, emit_uv_progress, find_or_install_uv, parse_and_emit_uv_progress, uv_in_path,
-    uv_local_path, uv_platform,
+    uv_local_path, uv_local_path_in, uv_platform,
 };
 
 // ─── Deps status / versions ───────────────────────────────────────────────────
@@ -52,6 +52,34 @@ pub(crate) fn check_deps_sync() -> DepsStatus {
         deps_installed,
         has_nvidia_gpu: check_nvidia_gpu(),
     }
+}
+
+fn deps_installed_at(base: &Path) -> bool {
+    let workspace = base.join("reline_ws");
+    if !workspace.join(".git").exists()
+        || !workspace.join(".venv").exists()
+        || !uvicorn_path(&workspace).exists()
+    {
+        return false;
+    }
+
+    uv_in_path().is_some()
+        || uv_platform()
+            .map(|(subdir, _, bin_name)| uv_local_path_in(base, subdir, bin_name).exists())
+            .unwrap_or(false)
+}
+
+/// Checks whether the dependencies are already installed in the given folder.
+#[tauri::command]
+pub(crate) async fn check_deps_at(base_dir: String) -> bool {
+    let trimmed = base_dir.trim();
+    let path = PathBuf::from(trimmed);
+    if trimmed.is_empty() || !path.is_absolute() {
+        return false;
+    }
+    tokio::task::spawn_blocking(move || deps_installed_at(&path))
+        .await
+        .unwrap_or(false)
 }
 
 // ─── Check commands ───────────────────────────────────────────────────────────

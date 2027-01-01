@@ -39,6 +39,8 @@ export function TauriSettingsHost() {
         onCleanup={backend.handleCleanupDeps}
         depsDir={backend.depsDir}
         onSetDepsDir={backend.handleSetDepsDir}
+        onCheckDepsAt={backend.handleCheckDepsAt}
+        onOpenFolder={backend.handleOpenFolder}
       />
       <ReadySignal onReady={markSettingsReady} />
     </Suspense>

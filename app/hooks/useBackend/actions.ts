@@ -134,6 +134,14 @@ export function useBackendActions(state: BackendState) {
     [setDepsDir, handleCheckDepsSilent],
   )
 
+  const handleCheckDepsAt = useCallback(async (path: string): Promise<boolean> => {
+    try {
+      return await invoke<boolean>("check_deps_at", { baseDir: path })
+    } catch {
+      return false
+    }
+  }, [])
+
   const handleGetLogs = useCallback(async () => {
     try {
       const entries = await invoke<LogEntry[]>("get_logs")
@@ -161,6 +169,7 @@ export function useBackendActions(state: BackendState) {
     handleInstallDeps,
     handleCleanupDeps,
     handleSetDepsDir,
+    handleCheckDepsAt,
     handleGetLogs,
     handleClearLogs,
   }

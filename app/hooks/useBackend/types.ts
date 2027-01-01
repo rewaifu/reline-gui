@@ -78,6 +78,7 @@ export interface UseBackendReturn {
   handleInstallDeps: (full: boolean) => Promise<void>
   handleCleanupDeps: () => Promise<boolean>
   handleSetDepsDir: (path: string | null, clearExisting?: boolean) => Promise<SetDepsDirResult>
+  handleCheckDepsAt: (path: string) => Promise<boolean>
   handleGetLogs: () => Promise<void>
   handleClearLogs: () => Promise<void>
 }

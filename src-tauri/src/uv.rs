@@ -1,6 +1,6 @@
 use regex::Regex;
 use serde::Serialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use tauri::Emitter;
 use tokio::fs;
@@ -91,8 +91,12 @@ pub(crate) fn uv_in_path() -> Option<PathBuf> {
     which::which("uv").ok()
 }
 
+pub(crate) fn uv_local_path_in(base: &Path, subdir: &str, bin_name: &str) -> PathBuf {
+    base.join("uv_bin").join(subdir).join(bin_name)
+}
+
 pub(crate) fn uv_local_path(subdir: &str, bin_name: &str) -> Result<PathBuf, String> {
-  Ok(deps_base_dir()?.join("uv_bin").join(subdir).join(bin_name))
+    Ok(uv_local_path_in(&deps_base_dir()?, subdir, bin_name))
 }
 
 pub(crate) async fn find_or_install_uv(app: &tauri::AppHandle) -> Result<PathBuf, String> {

@@ -80,6 +80,7 @@ pub fn run() {
             commands::open_url,
             commands::get_window_mode,
             deps::check_deps,
+            deps::check_deps_at,
             deps::check_versions,
             deps::install_deps,
             deps::get_cleanup_size,
